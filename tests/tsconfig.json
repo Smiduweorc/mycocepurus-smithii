@@ -3,18 +3,8 @@
 	"compilerOptions": {
 		"noEmit": true,
 		"rootDir": "..",
-		"types": [
-			"node"
-		]
+		"types": ["node"]
 	},
-	"include": [
-		"./**/*.ts",
-		"../index.ts",
-		"../http.ts",
-		"../src/**/*.ts"
-	],
-	"exclude": [
-		"../node_modules",
-		"../dist"
-	]
+	"include": ["./**/*.ts", "../index.ts", "../http.ts", "../src/**/*.ts"],
+	"exclude": ["../node_modules", "../dist"]
 }

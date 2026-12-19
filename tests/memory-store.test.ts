@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { MemoryStore } from "../index.js";
 import type { Claim, Completion } from "../index.js";
+import { MemoryStore } from "../index.js";
 import { clock } from "./clock.js";
 import { refusal } from "./refusal.js";
 
@@ -22,10 +21,7 @@ test("maxEntries must be a positive integer", () => {
 test("two claims issued in the same tick see exactly one 'claimed'", async () => {
 	const store = new MemoryStore<string>({ maxEntries: 4 });
 
-	const results = await Promise.all([
-		store.claim("k", claim("a")),
-		store.claim("k", claim("b")),
-	]);
+	const results = await Promise.all([store.claim("k", claim("a")), store.claim("k", claim("b"))]);
 
 	assert.deepEqual(results, ["claimed", claim("a")]);
 });

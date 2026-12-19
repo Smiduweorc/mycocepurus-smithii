@@ -6,7 +6,7 @@ mycocepurus-smithii makes a non-idempotent request safe to retry. The client sen
 
 It follows the IETF's [draft-ietf-httpapi-idempotency-key-header](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/): the header is an RFC 8941 String, a reused key with a different payload is a 422, a concurrent duplicate is a 409, a missing key is a 400.
 
-No runtime dependencies and no `node:` imports. Node 22+ (CI runs 22 and 24 on Linux, macOS and Windows).
+No runtime dependencies and no `node:` imports. Node 26+ (CI runs the tests on Bun and on Node 26, on Linux, macOS and Windows).
 
 ## Not included
 
@@ -110,6 +110,13 @@ After solving that problem I realized that it was a problem worth looking into f
 Therefore, I decided to make this library not only because of the problem I had to solve, but also because there is a new [IETF draft](https://datatracker.ietf.org/doc/draft-ietf-httpapi-idempotency-key-header/) regarding the subject matter. This raises another point, a good number of NPM libraries (express-idempotency, @optimuspay/express-idempotency) predate or ignore it and are mostly based on [stripe's blog post](https://stripe.com/blog/idempotency). Which isn't a problem, and if done right will work really well but the draft does important things such as compiling a list of major API providers already using the `Idempotency-Key` convention (and rules for this convention).
 
 Yes this draft is expired, but I am actively watching it in hopes that it goes somewhere.
+
+## TypeScript 7
+
+`tsc` is TypeScript 7 (the native compiler), installed as `typescript7`. The
+`typescript` name points at `@typescript/typescript6` because TypeDoc still
+loads the TypeScript 6 JavaScript API, which TypeScript 7 does not ship. Drop
+the alias once TypeDoc supports TypeScript 7.
 
 ## License
 

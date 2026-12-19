@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { Ledger, MemoryStore, MycocepurusError, storeAnything } from "../index.js";
 import type { Claim, Completion, Entry, Event, Store } from "../index.js";
-import { NUMBERS, clock } from "./clock.js";
+import { Ledger, MemoryStore, MycocepurusError, storeAnything } from "../index.js";
+import { clock, NUMBERS } from "./clock.js";
 import { refusal } from "./refusal.js";
 
 function build(options?: {
@@ -13,8 +12,7 @@ function build(options?: {
 	namespace?: string;
 }): { ledger: Ledger<string>; time: ReturnType<typeof clock>; store: Store<string> } {
 	const time = clock();
-	const store =
-		options?.store ?? new MemoryStore<string>({ maxEntries: 8, now: time.now });
+	const store = options?.store ?? new MemoryStore<string>({ maxEntries: 8, now: time.now });
 	const ledger = new Ledger<string>({
 		store,
 		...NUMBERS,
@@ -58,7 +56,11 @@ function failingGate(error: Error): { action: () => Promise<string>; fail: () =>
 	return { action: () => settled, fail };
 }
 
-const req = (key = "k", fingerprint = "f", scope = "user-1"): {
+const req = (
+	key = "k",
+	fingerprint = "f",
+	scope = "user-1",
+): {
 	scope: string;
 	key: string;
 	fingerprint: string;
@@ -91,10 +93,7 @@ test("a retry with a different fingerprint is refused and the action never runs"
 	const { action, calls } = counter("v");
 
 	await ledger.run(req(), action);
-	await assert.rejects(
-		ledger.run(req("k", "other"), action),
-		refusal("fingerprint-mismatch")
-	);
+	await assert.rejects(ledger.run(req("k", "other"), action), refusal("fingerprint-mismatch"));
 	assert.equal(calls(), 1);
 });
 
@@ -118,7 +117,7 @@ test("a different fingerprint against an in-flight claim is a mismatch, not in-f
 	const winner = ledger.run(req(), first.action);
 	await assert.rejects(
 		ledger.run(req("k", "other"), async () => "w"),
-		refusal("fingerprint-mismatch")
+		refusal("fingerprint-mismatch"),
 	);
 	first.open();
 	await winner;
@@ -133,7 +132,7 @@ test("an action that throws releases the key and comes back as itself", async ()
 		ledger.run(req(), async () => {
 			throw boom;
 		}),
-		(error: unknown) => error === boom
+		(error: unknown) => error === boom,
 	);
 	const outcome = await ledger.run(req(), action);
 
@@ -188,9 +187,7 @@ test("an attempt that outlives its lease and then fails leaves the next attempt'
 
 	await assert.rejects(ledger.run(req(), third), refusal("in-flight"));
 	assert.equal(calls(), 0);
-	assert.ok(
-		events.some((event) => event.type === "lost-claim" && event.operation === "release")
-	);
+	assert.ok(events.some((event) => event.type === "lost-claim" && event.operation === "release"));
 
 	second.open();
 	assert.deepEqual(await b, { value: "b", state: "first", age: 0 });
@@ -214,7 +211,7 @@ test("an attempt that outlives its lease and then succeeds does not overwrite th
 	await assert.rejects(ledger.run(req(), third), refusal("in-flight"));
 	assert.equal(calls(), 0);
 	assert.ok(
-		events.some((event) => event.type === "lost-claim" && event.operation === "complete")
+		events.some((event) => event.type === "lost-claim" && event.operation === "complete"),
 	);
 
 	second.open();
@@ -249,7 +246,10 @@ test("shouldStore declining after the lease passed leaves the next attempt's cla
 	first.open();
 	await a;
 
-	await assert.rejects(ledger.run(req(), async () => "c"), refusal("in-flight"));
+	await assert.rejects(
+		ledger.run(req(), async () => "c"),
+		refusal("in-flight"),
+	);
 	second.open();
 	await b;
 });
@@ -291,7 +291,13 @@ test("a namespace containing a colon cannot reach another namespace's keys", asy
 	const time = clock();
 	const store = new MemoryStore<string>({ maxEntries: 8, now: time.now });
 	const ledger = (namespace?: string): Ledger<string> =>
-		new Ledger<string>({ store, ...NUMBERS, shouldStore: storeAnything, now: time.now, namespace });
+		new Ledger<string>({
+			store,
+			...NUMBERS,
+			shouldStore: storeAnything,
+			now: time.now,
+			namespace,
+		});
 	const { action, calls } = counter("v");
 
 	await ledger("api").run(req("k", "f", "s:x"), action);
@@ -305,7 +311,7 @@ test("an empty scope is refused before the store is touched", async () => {
 	const { ledger } = build();
 	await assert.rejects(
 		ledger.run(req("k", "f", ""), async () => "v"),
-		refusal("invalid-options")
+		refusal("invalid-options"),
 	);
 });
 
@@ -313,9 +319,12 @@ test("a key over the cap or outside printable ASCII is refused", async () => {
 	const { ledger } = build();
 	await assert.rejects(
 		ledger.run(req("x".repeat(NUMBERS.maxKeyLength + 1)), async () => "v"),
-		refusal("invalid-key")
+		refusal("invalid-key"),
 	);
-	await assert.rejects(ledger.run(req("ключ"), async () => "v"), refusal("invalid-key"));
+	await assert.rejects(
+		ledger.run(req("ключ"), async () => "v"),
+		refusal("invalid-key"),
+	);
 });
 
 test("a store that cannot take the claim has its error rethrown unchanged", async () => {
@@ -360,9 +369,7 @@ test("a store that cannot record the outcome still hands the value back", async 
 
 	assert.deepEqual(outcome, { value: "v", state: "first", age: 0 });
 	assert.ok(
-		events.some(
-			(event) => event.type === "store-error" && event.operation === "complete"
-		)
+		events.some((event) => event.type === "store-error" && event.operation === "complete"),
 	);
 });
 
@@ -387,7 +394,10 @@ test("a store that hands back an expired entry is asked once more, then treated 
 		},
 	});
 
-	await assert.rejects(ledger.run(req(), async () => "v"), refusal("in-flight"));
+	await assert.rejects(
+		ledger.run(req(), async () => "v"),
+		refusal("in-flight"),
+	);
 	assert.equal(claims, 2);
 });
 
@@ -513,7 +523,7 @@ test("each number must be finite and positive, and shouldStore is required", () 
 						[name]: bad,
 					}),
 				refusal("invalid-options"),
-				`${name} = ${String(bad)}`
+				`${name} = ${String(bad)}`,
 			);
 		}
 	}
@@ -524,7 +534,7 @@ test("each number must be finite and positive, and shouldStore is required", () 
 				...NUMBERS,
 				shouldStore: undefined as unknown as () => boolean,
 			}),
-		refusal("invalid-options")
+		refusal("invalid-options"),
 	);
 });
 

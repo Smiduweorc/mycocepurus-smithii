@@ -18,11 +18,11 @@ export function readKey(headers: Headers): string {
 	}
 
 	const field = raw.trim();
-	if (field.length < 2 || field[0] !== "\"" || field[field.length - 1] !== "\"") {
+	if (field.length < 2 || field[0] !== '"' || field[field.length - 1] !== '"') {
 		throw new MycocepurusError(
 			"invalid-key",
 			"Idempotency-Key must be a quoted Structured Field String",
-			raw
+			raw,
 		);
 	}
 
@@ -32,22 +32,22 @@ export function readKey(headers: Headers): string {
 		const code = char.charCodeAt(0);
 		if (char === "\\") {
 			const next = field.charAt(i + 1);
-			if (i + 1 >= field.length - 1 || (next !== "\"" && next !== "\\")) {
+			if (i + 1 >= field.length - 1 || (next !== '"' && next !== "\\")) {
 				throw new MycocepurusError(
 					"invalid-key",
 					`Idempotency-Key has an invalid escape at position ${i}`,
-					raw
+					raw,
 				);
 			}
 			out += next;
 			i += 1;
 			continue;
 		}
-		if (char === "\"" || code < 0x20 || code > 0x7e) {
+		if (char === '"' || code < 0x20 || code > 0x7e) {
 			throw new MycocepurusError(
 				"invalid-key",
 				`Idempotency-Key has a character outside printable ASCII at position ${i}`,
-				raw
+				raw,
 			);
 		}
 		out += char;

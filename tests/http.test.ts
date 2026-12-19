@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
+import type { StoredResponse } from "../http.js";
 import {
 	fingerprintRequest,
 	fromStored,
@@ -9,9 +9,8 @@ import {
 	statusFor,
 	toStored,
 } from "../http.js";
-import type { StoredResponse } from "../http.js";
 import { Ledger, MemoryStore, MycocepurusError, storeAnything } from "../index.js";
-import { NUMBERS, clock } from "./clock.js";
+import { clock, NUMBERS } from "./clock.js";
 import { refusal } from "./refusal.js";
 
 function headers(value?: string): Headers {
@@ -19,28 +18,31 @@ function headers(value?: string): Headers {
 }
 
 test("readKey unquotes a Structured Field String", () => {
-	assert.equal(readKey(headers("\"abc-123\"")), "abc-123");
-	assert.equal(readKey(headers("  \"padded\"  ")), "padded");
+	assert.equal(readKey(headers('"abc-123"')), "abc-123");
+	assert.equal(readKey(headers('  "padded"  ')), "padded");
 });
 
 test("readKey honours the two escapes and refuses any other", () => {
-	assert.equal(readKey(headers("\"a\\\"b\\\\c\"")), "a\"b\\c");
-	assert.throws(() => readKey(headers("\"a\\nb\"")), refusal("invalid-key"));
-	assert.throws(() => readKey(headers("\"trailing\\\"")), refusal("invalid-key"));
+	assert.equal(readKey(headers('"a\\"b\\\\c"')), 'a"b\\c');
+	assert.throws(() => readKey(headers('"a\\nb"')), refusal("invalid-key"));
+	assert.throws(() => readKey(headers('"trailing\\"')), refusal("invalid-key"));
 });
 
 test("readKey refuses a bare token, an empty string and non-ASCII", () => {
 	assert.throws(() => readKey(headers("abc")), refusal("invalid-key"));
-	assert.throws(() => readKey(headers("\"\"")), refusal("invalid-key"));
-	assert.throws(() => readKey(headers("\"a\"b\"")), refusal("invalid-key"));
-	assert.throws(() => readKey(headers("\"clé\"")), refusal("invalid-key"));
+	assert.throws(() => readKey(headers('""')), refusal("invalid-key"));
+	assert.throws(() => readKey(headers('"a"b"')), refusal("invalid-key"));
+	assert.throws(() => readKey(headers('"clé"')), refusal("invalid-key"));
 });
 
 test("readKey reports an absent header as missing-key", () => {
 	assert.throws(() => readKey(headers()), refusal("missing-key"));
 });
 
-const post = (body: string, init?: { path?: string; method?: string; headers?: Record<string, string> }): Request =>
+const post = (
+	body: string,
+	init?: { path?: string; method?: string; headers?: Record<string, string> },
+): Request =>
 	new Request(`https://api.example${init?.path ?? "/payments"}`, {
 		method: init?.method ?? "POST",
 		headers: init?.headers,
@@ -48,15 +50,12 @@ const post = (body: string, init?: { path?: string; method?: string; headers?: R
 	});
 
 test("fingerprintRequest is stable across headers and unstable across method, target and body", async () => {
-	const base = await fingerprintRequest(post("{\"a\":1}"));
+	const base = await fingerprintRequest(post('{"a":1}'));
 
-	assert.equal(
-		await fingerprintRequest(post("{\"a\":1}", { headers: { "x-trace": "1" } })),
-		base
-	);
-	assert.notEqual(await fingerprintRequest(post("{\"a\":2}")), base);
-	assert.notEqual(await fingerprintRequest(post("{\"a\":1}", { method: "PATCH" })), base);
-	assert.notEqual(await fingerprintRequest(post("{\"a\":1}", { path: "/payments?x=1" })), base);
+	assert.equal(await fingerprintRequest(post('{"a":1}', { headers: { "x-trace": "1" } })), base);
+	assert.notEqual(await fingerprintRequest(post('{"a":2}')), base);
+	assert.notEqual(await fingerprintRequest(post('{"a":1}', { method: "PATCH" })), base);
+	assert.notEqual(await fingerprintRequest(post('{"a":1}', { path: "/payments?x=1" })), base);
 });
 
 test("fingerprintRequest leaves the caller's body readable", async () => {
@@ -88,7 +87,7 @@ test("statusFor maps refusals to the draft's numbers and rethrows a server bug",
 	assert.equal(statusFor(new MycocepurusError("fingerprint-mismatch", "")), 422);
 	assert.throws(
 		() => statusFor(new MycocepurusError("invalid-options", "")),
-		refusal("invalid-options")
+		refusal("invalid-options"),
 	);
 });
 
@@ -105,13 +104,12 @@ function build(handler: (request: Request) => Promise<Response>): {
 	});
 	const send = idempotent(ledger, handler, {
 		scope: (request) => request.headers.get("authorization") ?? "anonymous",
-		refuse: (error) =>
-			Response.json({ error: error.code }, { status: statusFor(error) }),
+		refuse: (error) => Response.json({ error: error.code }, { status: statusFor(error) }),
 	});
 	return { send, time };
 }
 
-const keyed = (key: string, body = "{\"amount\":5}", user = "alice"): Request =>
+const keyed = (key: string, body = '{"amount":5}', user = "alice"): Request =>
 	post(body, { headers: { "Idempotency-Key": `"${key}"`, authorization: user } });
 
 test("the first request runs the handler and the retry gets the same response", async () => {
@@ -135,7 +133,7 @@ test("a reused key with a different body is a 422 from refuse", async () => {
 	const { send } = build(async () => new Response("ok"));
 
 	await send(keyed("k1"));
-	const refused = await send(keyed("k1", "{\"amount\":6}"));
+	const refused = await send(keyed("k1", '{"amount":6}'));
 
 	assert.equal(refused.status, 422);
 	assert.deepEqual(await refused.json(), { error: "fingerprint-mismatch" });
@@ -147,7 +145,7 @@ test("a concurrent copy is a 409 while the first is still running", async () => 
 		() =>
 			new Promise<Response>((resolve) => {
 				release = (): void => resolve(new Response("ok", { status: 201 }));
-			})
+			}),
 	);
 
 	const first = send(keyed("k1"));

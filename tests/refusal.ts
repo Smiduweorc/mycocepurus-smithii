@@ -10,7 +10,7 @@ export function refusal(code: MycocepurusErrorCode): (error: unknown) => true {
 	return (error: unknown) => {
 		assert.ok(
 			error instanceof MycocepurusError,
-			`expected a MycocepurusError, received ${String(error)}`
+			`expected a MycocepurusError, received ${String(error)}`,
 		);
 		assert.equal(error.code, code);
 		return true;

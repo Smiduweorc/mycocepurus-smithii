@@ -10,9 +10,7 @@ const encoder = new TextEncoder();
  *
  * Uses `globalThis.crypto.subtle`, so there is no `node:` import.
  */
-export async function fingerprint(
-	parts: readonly (string | Uint8Array)[]
-): Promise<string> {
+export async function fingerprint(parts: readonly (string | Uint8Array)[]): Promise<string> {
 	const chunks: Uint8Array[] = [];
 	let total = 0;
 	for (const part of parts) {
@@ -31,7 +29,7 @@ export async function fingerprint(
 	}
 
 	const digest = await globalThis.crypto.subtle.digest("SHA-256", joined);
-	return Array.from(new Uint8Array(digest), (byte) =>
-		byte.toString(16).padStart(2, "0")
-	).join("");
+	return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join(
+		"",
+	);
 }

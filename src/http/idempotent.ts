@@ -2,7 +2,7 @@ import { MycocepurusError } from "../errors.js";
 import type { Ledger } from "../ledger.js";
 import { fingerprintRequest } from "./fingerprint.js";
 import { readKey } from "./key.js";
-import { fromStored, toStored, type StoredResponse } from "./stored.js";
+import { fromStored, type StoredResponse, toStored } from "./stored.js";
 
 /** Whatever answers a `Request` with a `Response`. `fetch` is one. */
 export type Handler = (request: Request) => Promise<Response>;
@@ -40,7 +40,7 @@ export interface IdempotentOptions {
 export function idempotent(
 	ledger: Ledger<StoredResponse>,
 	handler: Handler,
-	options: IdempotentOptions
+	options: IdempotentOptions,
 ): Handler {
 	const fingerprint = options.fingerprint ?? fingerprintRequest;
 

@@ -27,7 +27,7 @@ export class MemoryStore<T = unknown> implements Store<T> {
 		if (!Number.isInteger(maxEntries) || maxEntries < 1) {
 			throw new MycocepurusError(
 				"invalid-options",
-				`MemoryStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`
+				`MemoryStore maxEntries must be an integer >= 1, received ${String(maxEntries)}`,
 			);
 		}
 		this.#maxEntries = maxEntries;

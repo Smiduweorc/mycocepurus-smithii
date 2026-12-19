@@ -5,15 +5,14 @@
 // must match the emitted file, not the `.ts` source.
 
 export { decide } from "./src/decide.js";
+export type { MycocepurusErrorCode } from "./src/errors.js";
 export { MycocepurusError } from "./src/errors.js";
 export { fingerprint } from "./src/fingerprint.js";
 export { assertKey } from "./src/key.js";
-export { Ledger, storeAnything } from "./src/ledger.js";
-export { MemoryStore } from "./src/memory-store.js";
-
-export type { MycocepurusErrorCode } from "./src/errors.js";
 export type { LedgerOptions, RunRequest } from "./src/ledger.js";
+export { Ledger, storeAnything } from "./src/ledger.js";
 export type { MemoryStoreOptions } from "./src/memory-store.js";
+export { MemoryStore } from "./src/memory-store.js";
 export type {
 	Claim,
 	Codec,

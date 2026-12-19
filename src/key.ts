@@ -11,14 +11,14 @@ export function assertKey(key: string, maxLength: number): string {
 	if (typeof key !== "string" || key.length === 0) {
 		throw new MycocepurusError(
 			"invalid-key",
-			`key must be a non-empty string, received ${String(key)}`
+			`key must be a non-empty string, received ${String(key)}`,
 		);
 	}
 	if (key.length > maxLength) {
 		throw new MycocepurusError(
 			"invalid-key",
 			`key is ${key.length} characters, longer than the ${maxLength} allowed`,
-			key
+			key,
 		);
 	}
 	for (let i = 0; i < key.length; i += 1) {
@@ -27,7 +27,7 @@ export function assertKey(key: string, maxLength: number): string {
 			throw new MycocepurusError(
 				"invalid-key",
 				`key contains a character outside printable ASCII at position ${i}`,
-				key
+				key,
 			);
 		}
 	}

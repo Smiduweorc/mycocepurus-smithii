@@ -1,4 +1,4 @@
-import { MycocepurusError } from "../errors.js";
+import type { MycocepurusError } from "../errors.js";
 
 /**
  * The status the draft names for each refusal: 400 for a missing or malformed
@@ -10,14 +10,14 @@ import { MycocepurusError } from "../errors.js";
  */
 export function statusFor(error: MycocepurusError): 400 | 409 | 422 {
 	switch (error.code) {
-	case "missing-key":
-	case "invalid-key":
-		return 400;
-	case "in-flight":
-		return 409;
-	case "fingerprint-mismatch":
-		return 422;
-	case "invalid-options":
-		throw error;
+		case "missing-key":
+		case "invalid-key":
+			return 400;
+		case "in-flight":
+			return 409;
+		case "fingerprint-mismatch":
+			return 422;
+		case "invalid-options":
+			throw error;
 	}
 }

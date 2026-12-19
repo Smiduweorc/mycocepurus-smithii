@@ -21,7 +21,7 @@ import type { Decision, Entry } from "./types.js";
 export function decide<T>(
 	entry: Entry<T> | undefined,
 	fingerprint: string,
-	now: number
+	now: number,
 ): Decision<T> {
 	if (entry === undefined) return { state: "first" };
 

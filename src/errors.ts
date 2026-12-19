@@ -7,11 +7,7 @@
  * than in a retry.
  */
 export type MycocepurusErrorCode =
-	| "missing-key"
-	| "invalid-key"
-	| "fingerprint-mismatch"
-	| "in-flight"
-	| "invalid-options";
+	"missing-key" | "invalid-key" | "fingerprint-mismatch" | "in-flight" | "invalid-options";
 
 /**
  * Everything this package throws, so a consumer can tell our refusal from

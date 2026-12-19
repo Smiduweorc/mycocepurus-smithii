@@ -81,14 +81,14 @@ export class Ledger<T> {
 			if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) {
 				throw new MycocepurusError(
 					"invalid-options",
-					`${name} must be a finite number > 0, received ${String(value)}`
+					`${name} must be a finite number > 0, received ${String(value)}`,
 				);
 			}
 		}
 		if (typeof options.shouldStore !== "function") {
 			throw new MycocepurusError(
 				"invalid-options",
-				"shouldStore is required; pass storeAnything to remember every outcome"
+				"shouldStore is required; pass storeAnything to remember every outcome",
 			);
 		}
 
@@ -141,29 +141,29 @@ export class Ledger<T> {
 		}
 
 		switch (decision.state) {
-		case "replay": {
-			this.#emit({ type: "replay", key: id, age: decision.age });
-			return { value: decision.value, state: "replayed", age: decision.age };
-		}
-		case "in-flight": {
-			this.#emit({ type: "refuse", key: id, code: "in-flight" });
-			throw new MycocepurusError(
-				"in-flight",
-				`a request with key ${request.key} is still being processed`,
-				request.key
-			);
-		}
-		case "mismatch": {
-			this.#emit({ type: "refuse", key: id, code: "fingerprint-mismatch" });
-			throw new MycocepurusError(
-				"fingerprint-mismatch",
-				`key ${request.key} was already used with a different request`,
-				request.key
-			);
-		}
-		case "first": {
-			break;
-		}
+			case "replay": {
+				this.#emit({ type: "replay", key: id, age: decision.age });
+				return { value: decision.value, state: "replayed", age: decision.age };
+			}
+			case "in-flight": {
+				this.#emit({ type: "refuse", key: id, code: "in-flight" });
+				throw new MycocepurusError(
+					"in-flight",
+					`a request with key ${request.key} is still being processed`,
+					request.key,
+				);
+			}
+			case "mismatch": {
+				this.#emit({ type: "refuse", key: id, code: "fingerprint-mismatch" });
+				throw new MycocepurusError(
+					"fingerprint-mismatch",
+					`key ${request.key} was already used with a different request`,
+					request.key,
+				);
+			}
+			case "first": {
+				break;
+			}
 		}
 
 		this.#emit({ type: "claim", key: id });
@@ -193,12 +193,12 @@ export class Ledger<T> {
 					storedAt: this.#now(),
 					retainFor: this.#retainFor,
 				},
-				owner
+				owner,
 			);
 			this.#emit(
 				stored
 					? { type: "store", key: id, retainFor: this.#retainFor }
-					: { type: "lost-claim", key: id, operation: "complete" }
+					: { type: "lost-claim", key: id, operation: "complete" },
 			);
 		} catch (error) {
 			this.#emit({ type: "store-error", key: id, operation: "complete", error });
@@ -223,7 +223,7 @@ export class Ledger<T> {
 		if (typeof scope !== "string" || scope === "") {
 			throw new MycocepurusError(
 				"invalid-options",
-				`scope must be a non-empty string, received ${String(scope)}`
+				`scope must be a non-empty string, received ${String(scope)}`,
 			);
 		}
 		assertKey(key, this.#maxKeyLength);

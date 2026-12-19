@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-
-import { decide } from "../index.js";
 import type { Entry } from "../index.js";
+import { decide } from "../index.js";
 
 const NOW = 5_000;
 
