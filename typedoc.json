@@ -1,7 +1,7 @@
 {
 	"$schema": "https://typedoc.org/schema.json",
 	"entryPoints": ["index.ts", "http.ts"],
-	"projectDocuments": ["guides/concepts.md", "guides/boundaries.md"],
+	"projectDocuments": ["guides/concepts.md", "guides/writing-a-store.md", "guides/boundaries.md"],
 	"out": "docs",
 	"includeVersion": true,
 	"excludePrivate": true,

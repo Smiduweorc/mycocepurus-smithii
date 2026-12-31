@@ -13,7 +13,7 @@ No runtime dependencies and no `node:` imports. Node 26+ (CI runs the tests on B
 - Defaults for `retainFor`, `leaseFor` and `maxKeyLength`. They depend on your clients' retry window, your slowest handler and your store, so all three are required.
 - Global keys. `scope` is required, so one client cannot replay another's response by guessing a key.
 - Making a concurrent copy wait for the first. The draft says it gets a 409. For in-process waiting, put [Firefly](https://github.com/Smiduweorc/firefly)'s `SingleFlight` in front.
-- A production store. `MemoryStore` is for one process and for tests; the end of the quick start says what a Redis or Postgres store needs.
+- A production store. `MemoryStore` is for one process and for tests; [Writing a store](https://smiduweorc.github.io/mycocepurus-smithii/documents/Writing_a_store.html) has one for Postgres and one for Redis to copy.
 - The refusal body. `statusFor` gives you the draft's status; the body is yours.
 - Retries. Those are the client's, for example Firefly's `retry`.
 
@@ -32,7 +32,7 @@ Every run is a key, a scope and a fingerprint, against a store. What happens dep
 | no key (`/http` only) | | refuse `missing-key` | 400 |
 | a key that is not a Structured Field String, or over your cap | | refuse `invalid-key` | 400 |
 
-The claim is one atomic store operation, so the answer is the same in one process and in twenty. A handler that throws has the key released and the error rethrown unchanged. A store that cannot take the claim has its error rethrown too, so you decide whether to fail the request or run it unguarded.
+The claim is one atomic store operation, so the answer is the same in one process and in twenty that share a store. A handler that throws has the key released and the error rethrown unchanged. A store that cannot take the claim has its error rethrown too, so you decide whether to fail the request or run it unguarded.
 
 ## Quick start
 
@@ -55,6 +55,8 @@ const ledger = new Ledger<StoredResponse>({
 });
 ```
 
+If a handler runs longer than `leaseFor`, its key is free again, and a retry runs the handler a second time while the first may still be working.
+
 Wrap the handlers that require the header:
 
 ```ts
@@ -72,6 +74,17 @@ const createPayment = idempotent(ledger, handlePayment, {
 
 `createPayment` is `(request: Request) => Promise<Response>`, the same shape it wrapped, so it drops into anything that speaks WHATWG `Request`. A request without the header is refused as `missing-key`; wrap only the operations that require it.
 
+The client sends the key in double quotes, which are part of the header value:
+
+```text
+POST /payments HTTP/1.1
+Idempotency-Key: "8e03978e-40d5-43e8-bc93-6894a57f9324"
+```
+
+Without the quotes the request is refused as `invalid-key`.
+
+If the handler throws, nothing is stored and a retry runs it again from the start. A handler that charges a card and then throws charges it again on the retry. After a step that must not happen twice, catch the error and return an error `Response`: with `storeAnything` it is stored, and the retry gets that response.
+
 Or use a ledger without HTTP, with the same options, typed to what the action returns:
 
 ```ts
@@ -80,7 +93,7 @@ import { fingerprint } from "mycocepurus-smithii";
 const jobs = new Ledger<JobResult>({ store, retainFor, leaseFor, maxKeyLength, shouldStore: storeAnything });
 
 const outcome = await jobs.run(
-	{ scope: job.tenantId, key: job.idempotencyKey, fingerprint: await fingerprint([job.type, job.payload]) },
+	{ scope: job.tenantId, key: job.idempotencyKey, fingerprint: await fingerprint([job.type, JSON.stringify(job.payload)]) },
 	() => runJob(job),
 );
 if (outcome.state === "replayed") metrics.increment("jobs.replayed");
@@ -88,13 +101,16 @@ if (outcome.state === "replayed") metrics.increment("jobs.replayed");
 
 That covers a queue consumer or a cron that may fire twice.
 
-For more than one process, bring a real store. It has four methods. `claim` is `SET key value NX PX leaseFor`; on a miss, read the entry back and return it. `complete` and `release` take the claim's `owner` and act only while the key still holds that live claim: in Redis each is a Lua script that reads the entry, compares `owner`, then runs `SET key value PX retainFor` or `DEL`; in Postgres they are `UPDATE ... WHERE key = $1 AND owner = $2` and `DELETE ... WHERE key = $1 AND owner = $2`. `forget` is a plain `DEL`. `Codec` says what "value" is on the wire.
+`fingerprint` takes strings and `Uint8Array`s, so an object has to be serialised, and to the same string every time. `JSON.stringify` keeps the order of the fields: if a retry builds the same payload in another order, it is refused as `fingerprint-mismatch`.
+
+`MemoryStore` is for one process only. Two processes would each have their own, and both would run the same key. To share keys between processes, write a store on Postgres or Redis: [Writing a store](https://smiduweorc.github.io/mycocepurus-smithii/documents/Writing_a_store.html) has a complete example of each.
 
 ## Documentation
 
 Guides and the full API reference are at <https://smiduweorc.github.io/mycocepurus-smithii/>:
 
 - [Concepts](https://smiduweorc.github.io/mycocepurus-smithii/documents/Concepts.html): key, scope, fingerprint, lease and retention, the claim, what is stored, events, testing
+- [Writing a store](https://smiduweorc.github.io/mycocepurus-smithii/documents/Writing_a_store.html): a Postgres store and a Redis store to copy, and the rules for writing another
 - [Boundaries](https://smiduweorc.github.io/mycocepurus-smithii/documents/Boundaries.html): what this package will not do, and where that work goes
 
 The guide sources are in [`guides/`](https://github.com/Smiduweorc/mycocepurus-smithii/tree/master/guides).

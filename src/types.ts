@@ -46,8 +46,12 @@ export type Completion<T> = Extract<Entry<T>, { state: "complete" }>;
  * - `claim` is the whole guarantee: two callers claiming one key at once see
  *   exactly one `"claimed"`. It MUST treat a claim whose lease has expired,
  *   and a completion whose retention has expired, as absent, so a retry of a
- *   dead attempt can become the first attempt. `SET NX PX` in Redis and
- *   `INSERT ... ON CONFLICT DO NOTHING` in Postgres are this method.
+ *   dead attempt can become the first attempt. In Redis 7 and later this is
+ *   `SET ... NX GET PX`. In Postgres it is `INSERT ... ON CONFLICT (key) DO
+ *   UPDATE ... WHERE held.expires_at <= now()`, with `held` as the table's
+ *   alias (a bare `expires_at` is ambiguous there). When that changes no row, a
+ *   `SELECT` reads the live entry. `DO NOTHING` is not enough: an expired row
+ *   still conflicts, so the key is refused until the row is deleted.
  * - `complete` and `release` compare, then write or delete. An attempt can
  *   outlive its lease while a retry claims the key; when the first attempt
  *   finally finishes, a blind write would overwrite the retry's claim and a
@@ -56,16 +60,19 @@ export type Completion<T> = Extract<Entry<T>, { state: "complete" }>;
  *   claim with `owner`, and only then runs `SET ... PX` or `DEL`. In Postgres
  *   they are `UPDATE ... WHERE key = $1 AND owner = $2 AND expires_at > now()`
  *   and `DELETE ... WHERE key = $1 AND owner = $2`, with the row count saying
- *   whether it happened.
+ *   whether it happened. `complete` also sets the `owner` column to null, so
+ *   neither statement can match a completed entry.
+ *
+ * The guide "Writing a store" has both stores in full.
  */
 export interface Store<T = unknown> {
 	/** Write `entry` only if nothing live is held under `key`. Returns `"claimed"`, or what is held. */
 	claim(key: string, entry: Claim): Promise<"claimed" | Entry<T>>;
 	/**
 	 * Replace the claim with the outcome, only if `key` holds a live claim whose
-	 * `owner` is `owner`. Returns whether it did. `entry.retainFor` is a hint
-	 * for reclaiming space; the age is re-checked on the way out and store
-	 * expiry is never trusted for correctness.
+	 * `owner` is `owner`. Returns whether it did. `entry.retainFor` is how
+	 * long to keep it. The ledger never replays an entry older than that, but
+	 * `claim` must still treat it as absent.
 	 */
 	complete(key: string, entry: Completion<T>, owner: string): Promise<boolean>;
 	/**

@@ -46,9 +46,13 @@ Both are required and in milliseconds.
 - `retainFor` is how long a completed outcome is replayed. It is your
   clients' retry horizon. Past it, the same key runs the action again.
 
-The window travels with the entry, so a store's own expiry is a hint for
-reclaiming space rather than the source of truth: the ledger re-checks the age
-on the way out.
+The window travels with the entry, and the ledger checks the age of every entry
+a store returns, so an expired outcome is never replayed. The store has to check
+expiry too: `claim` must treat an expired entry as absent and take the key. If
+it returns the expired entry, the ledger asks once more and then refuses the
+request as `in-flight`, and retries are refused until the entry is deleted.
+[Writing a store](./writing-a-store.md) shows how to do this in Postgres and
+Redis.
 
 ## The claim
 

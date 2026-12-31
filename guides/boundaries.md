@@ -48,6 +48,6 @@ with where it goes.
 `MemoryStore` is atomic only because JavaScript is single-threaded and its
 check-and-set has no `await`. It evicts the least recently used entry past
 `maxEntries`. Two processes means two stores and a double run, so use a
-Redis or Postgres store there; the README's quick start says what one needs.
+Redis or Postgres store there; [Writing a store](./writing-a-store.md) has both.
 
 No benchmarks yet.
