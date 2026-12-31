@@ -165,7 +165,7 @@ This needs Redis 7.0 or later and uses [`redis`](https://github.com/redis/node-r
 ```ts
 // redis-store.ts
 import type { Claim, Codec, Completion, Entry, Store } from "mycocepurus-smithii";
-import type { RedisClientType } from "redis";
+import type { RedisClientType, RedisClusterType } from "redis";
 
 // Both scripts act only on a claim that `owner` still holds.
 const COMPLETE = `
@@ -184,10 +184,10 @@ if held.state ~= "in-flight" or held.owner ~= ARGV[1] then return 0 end
 return redis.call("DEL", KEYS[1])`;
 
 export class RedisStore<T> implements Store<T> {
-	readonly #client: RedisClientType;
+	readonly #client: RedisClientType | RedisClusterType;
 	readonly #codec: Codec<T>;
 
-	constructor(client: RedisClientType, codec: Codec<T>) {
+	constructor(client: RedisClientType | RedisClusterType, codec: Codec<T>) {
 		this.#client = client;
 		this.#codec = codec;
 	}
@@ -238,6 +238,22 @@ Set `maxmemory-policy` to `noeviction`. Under a policy such as `allkeys-lru`, a
 full Redis deletes keys that have not expired, and a retry of a deleted key runs
 the handler again.
 
+### Redis Cluster and failover
+
+`RedisStore` works with `createCluster` too, because each command uses one key.
+
+Redis confirms a write before it reaches the replica. If the primary dies in
+that moment, the replica that takes over does not have the claim, and a retry
+runs the handler again while the first may still be working. A claim that had
+reached the replica was still held after the failover.
+
+`min-replicas-to-write 1` makes this less likely: a primary with no working
+replica refuses the claim, so `Ledger.run` throws and the handler does not run.
+It does not remove the risk, because a replica counts as working while it is up
+to `min-replicas-max-lag` seconds behind. If running twice would do real damage,
+also make the handler safe to repeat, for example with a unique constraint in
+your database.
+
 ## Using it
 
 Pass the store to the ledger in place of `MemoryStore`:
@@ -284,5 +300,5 @@ export const ledger = new Ledger({
 ```
 
 Both stores were run against a single server: Postgres 18.7 with `pg` 8.23, and
-Redis 8.12 with `redis` 6.4. Redis Cluster and failover to a replica are
-untested.
+Redis 8.12 with `redis` 6.4. The Redis store was also run on a cluster of three
+primaries and three replicas. Failover in Postgres is untested.
