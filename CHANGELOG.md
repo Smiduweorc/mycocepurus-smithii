@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.0.1] - 2026-12-31
+
+### Bug Fixes
+
+- List every breaking change
+
+### Documentation
+
+- Move the TypeScript 7 tooling note to CONTRIBUTING.md
+- Correct the Postgres store advice and add a guide
+- Cover Redis Cluster and failover in the store guide
+
+### Features
+
+- Check the branch, lint and tests before a release
+
+### Miscellaneous Tasks
+
+- Check the files shared with npmPackageTemplate
+- Sync release.sh with npmPackageTemplate
+
 ## [3.0.0] - 2026-12-19
 
 ### Miscellaneous Tasks
